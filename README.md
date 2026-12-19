@@ -1,15 +1,16 @@
 # @trustedrouter/ai-sdk-provider
 
-[TrustedRouter](https://trustedrouter.com) provider for the
-[Vercel AI SDK](https://ai-sdk.dev). TrustedRouter is an OpenAI-compatible LLM
-router that serves many models behind one endpoint through an open-source,
-verifiable attested gateway. It does not log prompts or outputs by default.
+The [TrustedRouter](https://trustedrouter.com) provider for the [AI SDK](https://ai-sdk.dev) gives you 1,000+ models through one OpenAI-compatible API, with per-request routing and privacy controls and an attested gateway.
 
 ## Install
 
+Requires AI SDK 7 and Node.js 22 or later.
+
 ```bash
-npm install @trustedrouter/ai-sdk-provider ai
+npm i @trustedrouter/ai-sdk-provider ai zod
 ```
+
+Create a key in the [TrustedRouter console](https://trustedrouter.com/console/api-keys) and set `TRUSTEDROUTER_API_KEY`.
 
 ## Use
 
@@ -17,27 +18,70 @@ npm install @trustedrouter/ai-sdk-provider ai
 import { trustedrouter } from '@trustedrouter/ai-sdk-provider';
 import { generateText } from 'ai';
 
-// reads TRUSTEDROUTER_API_KEY from the environment
-const { text } = await generateText({
-  model: trustedrouter('trustedrouter/zdr'),
-  prompt: 'Write a haiku about verifiable computing.',
+const { text, providerMetadata } = await generateText({
+  model: trustedrouter('deepseek/deepseek-v4-flash'),
+  prompt: 'What is an attested gateway?',
 });
 ```
 
-Or configure explicitly:
+Or configure an instance explicitly:
 
 ```ts
 import { createTrustedRouter } from '@trustedrouter/ai-sdk-provider';
 
-const trustedRouter = createTrustedRouter({
+const trustedrouter = createTrustedRouter({
   apiKey: process.env.TRUSTEDROUTER_API_KEY,
-  // baseURL: 'https://api.trustedrouter.com/v1',
+  // EU region: baseURL: 'https://api-europe-west4.quillrouter.com/v1',
+  appName: 'My App', // sent as X-Title
+  appUrl: 'https://example.com', // sent as HTTP-Referer
 });
 ```
 
-Routing model ids include `trustedrouter/auto`, `trustedrouter/zdr` (zero data
-retention), and `trustedrouter/confidential`, plus individually addressable
-models. The live catalog is at `https://trustedrouter.com/v1/models`.
+Settings: `apiKey`, `baseURL` (default `https://api.trustedrouter.com/v1`), `appName`, `appUrl`, `supportsStructuredOutputs` (default `true`; set `false` for models that only accept JSON mode), `headers`, `fetch`.
+
+`streamText`, tool calls and structured output work as with any AI SDK provider. Embeddings: `trustedrouter.embeddingModel('openai/text-embedding-3-small')`.
+
+## Routing controls
+
+Anything under `providerOptions.trustedrouter` is sent in the request body. Use `provider` to pin a provider, turn off fallbacks, or set a privacy floor:
+
+```ts
+await generateText({
+  model: trustedrouter('deepseek/deepseek-v4-flash'),
+  prompt: 'Hello',
+  providerOptions: {
+    trustedrouter: { provider: { only: ['deepseek'], allow_fallbacks: false } },
+  },
+});
+```
+
+See [routing and privacy controls](https://trustedrouter.com/docs/simple-start) for every option.
+
+## Provider metadata
+
+For language model calls, `providerMetadata.trustedrouter` (type `TrustedRouterMetadata`) reports:
+
+| Field | Meaning |
+| --- | --- |
+| `provider` | Upstream provider that served the request |
+| `model` | Model that served it |
+| `endpoint` | Route used, e.g. `deepseek/deepseek-v4-flash@parasail/prepaid` |
+| `generationId` | Generation id (non-streaming calls only) |
+| `fallbackAttempts` | Fallbacks tried before success |
+| `cost` | Billed cost in USD |
+
+With `streamText`, read it from `await result.providerMetadata` after the stream ends.
+
+Models: [trustedrouter.com/models](https://trustedrouter.com/models).
+
+## Develop
+
+```bash
+npm ci
+npm test        # mocked unit tests
+npm run build
+TRUSTEDROUTER_API_KEY=... npm run live   # live end-to-end check, well under $0.01
+```
 
 ## License
 
