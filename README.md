@@ -1,15 +1,14 @@
 # @trustedrouter/ai-sdk-provider
 
-[TrustedRouter](https://trustedrouter.com) provider for the
-[Vercel AI SDK](https://ai-sdk.dev). TrustedRouter is an OpenAI-compatible LLM
-router that serves many models behind one endpoint through an open-source,
-verifiable attested gateway. It does not log prompts or outputs by default.
+The [TrustedRouter](https://trustedrouter.com) provider for the [AI SDK](https://ai-sdk.dev) gives you 1,000+ models through one OpenAI-compatible API, with per-request routing and privacy controls and an attested gateway.
 
 ## Install
 
 ```bash
-npm install @trustedrouter/ai-sdk-provider ai
+npm i @trustedrouter/ai-sdk-provider ai zod
 ```
+
+Create a key in the [TrustedRouter console](https://trustedrouter.com/console/api-keys) and set `TRUSTEDROUTER_API_KEY`.
 
 ## Use
 
@@ -17,28 +16,39 @@ npm install @trustedrouter/ai-sdk-provider ai
 import { trustedrouter } from '@trustedrouter/ai-sdk-provider';
 import { generateText } from 'ai';
 
-// reads TRUSTEDROUTER_API_KEY from the environment
-const { text } = await generateText({
-  model: trustedrouter('trustedrouter/zdr'),
-  prompt: 'Write a haiku about verifiable computing.',
+const { text, providerMetadata } = await generateText({
+  model: trustedrouter('deepseek/deepseek-v4-flash'),
+  prompt: 'What is an attested gateway?',
 });
+
+console.log(providerMetadata?.trustedrouter); // { provider, model, endpoint, cost, ... }
 ```
 
-Or configure explicitly:
+Pin a provider or set a privacy floor with `providerOptions.trustedrouter.provider`:
 
 ```ts
-import { createTrustedRouter } from '@trustedrouter/ai-sdk-provider';
-
-const trustedRouter = createTrustedRouter({
-  apiKey: process.env.TRUSTEDROUTER_API_KEY,
-  // baseURL: 'https://api.trustedrouter.com/v1',
+await generateText({
+  model: trustedrouter('deepseek/deepseek-v4-pro'),
+  prompt: 'Hello',
+  providerOptions: {
+    trustedrouter: { provider: { only: ['deepseek'], allow_fallbacks: false } },
+  },
 });
 ```
 
-Routing model ids include `trustedrouter/auto`, `trustedrouter/zdr` (zero data
-retention), and `trustedrouter/confidential`, plus individually addressable
-models. The live catalog is at `https://trustedrouter.com/v1/models`.
+Embeddings: `trustedrouter.embeddingModel('openai/text-embedding-3-small')`.
 
-## License
+Settings for `createTrustedRouter()`: `apiKey`, `baseURL` (default `https://api.trustedrouter.com/v1`), `appName` / `appUrl` (sent as `X-Title` / `HTTP-Referer`), `supportsStructuredOutputs` (default `true`), `headers`, `fetch`.
+
+Docs: [AI SDK provider page](https://ai-sdk.dev/providers/community-providers/trustedrouter) · [routing and privacy controls](https://trustedrouter.com/docs/simple-start) · [models](https://trustedrouter.com/models)
+
+## Develop
+
+```bash
+npm install
+npm test        # mocked unit tests
+npm run build
+TRUSTEDROUTER_API_KEY=... npm run live   # live end-to-end check, well under $0.01
+```
 
 MIT
