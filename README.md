@@ -4,6 +4,8 @@ The [TrustedRouter](https://trustedrouter.com) provider for the [AI SDK](https:/
 
 ## Install
 
+Requires AI SDK 7 and Node.js 22 or later.
+
 ```bash
 npm i @trustedrouter/ai-sdk-provider ai zod
 ```
