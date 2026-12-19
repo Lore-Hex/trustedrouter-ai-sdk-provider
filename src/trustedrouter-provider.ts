@@ -92,7 +92,7 @@ type TrustedRouterUsage = {
   };
 };
 
-type TrustedRouterMetadata = {
+export type TrustedRouterMetadata = {
   provider?: string;
   model?: string;
   endpoint?: string;
@@ -156,7 +156,7 @@ export function createTrustedRouter(
   options: TrustedRouterProviderSettings = {},
 ): TrustedRouterProvider {
   const baseURL =
-    withoutTrailingSlash(options.baseURL) ?? 'https://api.trustedrouter.com/v1';
+    withoutTrailingSlash(options.baseURL) || 'https://api.trustedrouter.com/v1';
 
   // Lower-case keys so a caller's `x-title` overrides `appName` instead of
   // producing a duplicate header.

@@ -173,4 +173,22 @@ describe('createTrustedRouter', () => {
     expect(calls[0].url).toBe('https://api-europe-west4.quillrouter.com/v1/chat/completions');
     expect(calls[0].headers.authorization).toBe('Bearer from-env');
   });
+
+  it('falls back to the default base URL when baseURL is empty', async () => {
+    const { fetch, calls } = mockFetch(() => chatBody('ok'));
+    const tr = createTrustedRouter({ apiKey: 'k', baseURL: '', fetch });
+
+    await generateText({ model: tr('trustedrouter/auto'), prompt: 'hi' });
+
+    expect(calls[0].url).toBe('https://api.trustedrouter.com/v1/chat/completions');
+  });
+
+  it('fails at call time, not import time, when no key is set', async () => {
+    vi.stubEnv('TRUSTEDROUTER_API_KEY', undefined);
+    const { fetch, calls } = mockFetch(() => chatBody('ok'));
+    const tr = createTrustedRouter({ fetch });
+
+    await expect(generateText({ model: tr('trustedrouter/auto'), prompt: 'hi' })).rejects.toThrow(/TRUSTEDROUTER_API_KEY/);
+    expect(calls).toHaveLength(0);
+  });
 });
