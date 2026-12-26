@@ -57,6 +57,10 @@ await generateText({
 
 See [routing and privacy controls](https://trustedrouter.com/docs/simple-start) for every option.
 
+## Batches
+
+This provider has no calls for batches. To create and read encrypted batches from JavaScript or TypeScript, use [`@lore-hex/trusted-router`](https://www.npmjs.com/package/@lore-hex/trusted-router): see [the batch guide](https://trustedrouter.com/docs/batch).
+
 ## Provider metadata
 
 For language model calls, `providerMetadata.trustedrouter` (type `TrustedRouterMetadata`) reports:
